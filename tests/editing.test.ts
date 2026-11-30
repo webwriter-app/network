@@ -215,6 +215,27 @@ describe("<ww-network> editing", function () {
     assert.include(saved(el).networks[0].gateways, router, "gateway of the net");
     assert.isTrue(el.renderRoot.querySelector(`ww-node[data-ww-key="${router}"]`)!.classList.contains("gateway-node"), "drawn as a gateway");
   });
+
+  it("hands the hosts of a deleted gateway to the default gateway of their net, on its port into that net", async function () {
+    const el = await mount('contenteditable=""', "", "complex-network");
+    await settle(el);
+    const gateway = (id: string) => saved(el).components.find((c: any) => c.id === id).defaultGateway;
+    // net1 (2.2.2.0) defaults to router2, whose port into net1 is port 2; its port 1 is in net0 (1.1.1.0).
+    assert.deepEqual(gateway("host6"), ["router3", 2], "host6 in net1 starts with router3");
+    assert.deepEqual(gateway("host1"), ["router3", 1], "host1 in net0 starts with router3");
+    el.selectedObject = el.diagram.node("router3");
+    el.deleteSelected();
+    await settle(el);
+    assert.deepEqual(gateway("host6"), ["router2", 2], "host6 in net1");
+    assert.deepEqual(gateway("host1"), ["router2", 1], "host1 in net0");
+  });
+
+  it("keeps the screen attribute of older documents as authored", async function () {
+    const el = await mount('screen="medium"');
+    await settle(el);
+    assert.deepEqual(el.getAttributeNames(), ["screen"]);
+    assert.equal(el.getAttribute("screen"), "medium");
+  });
 });
 
 mocha.run();

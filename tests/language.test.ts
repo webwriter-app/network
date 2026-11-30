@@ -49,8 +49,7 @@ describe("<ww-network> language", function () {
     const block = dataBlock(el);
     assert.isOk(block);
     assert.equal(block.textContent, text, "block changed on load");
-    assert.isAtLeast(el.attributes.length, 1);
-    assert.isFalse(el.hasAttribute("lang"), "no stray attributes");
+    assert.deepEqual(el.getAttributeNames(), [], "no stray attributes");
   });
 });
 

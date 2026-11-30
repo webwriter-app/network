@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdn.jsdelivr.net/npm/@webwriter/network@3/schemas/diagram.schema.json",
+  "title": "Network diagram",
+  "description": "The diagram of <ww-network>. Ids are unique across components and networks. The widget rewrites the block on every change, adding `portLinks` and net `name`s. Simulate mode and the validate button accept the diagram only when every net has a valid address and mask, every port of a host or router inside a net and every gateway's port into a net has an address in the net's range, no host outside the nets has an address in a net's range, and subnets sit in their supernets.",
+  "type": "object",
+  "properties": {
+    "components": {"description": "Hosts and network devices.", "type": "array", "items": {"$ref": "#/$defs/component"}},
+    "connections": {"description": "Cables and radio links between ports.", "type": "array", "items": {"$ref": "#/$defs/connection"}},
+    "networks": {"description": "IPv4 nets, drawn as boxes around their members.", "type": "array", "items": {"$ref": "#/$defs/network"}}
+  },
+  "$defs": {
+    "component": {
+      "type": "object",
+      "required": ["id", "type", "ports"],
+      "properties": {
+        "id": {"description": "Unique id that connections, nets and default gateways refer to.", "type": "string"},
+        "name": {"description": "Label under the picture; empty gives the type's name, such as 'Router'.", "type": "string"},
+        "type": {
+          "description": "Hosts: computer for a desktop or laptop, mobile for a phone or tablet; only the picture differs. Devices: router (joins nets), switch, bridge, accesspoint (wireless), hub, repeater. Other types are skipped.",
+          "enum": ["computer", "mobile", "router", "switch", "bridge", "accesspoint", "hub", "repeater"]
+        },
+        "x": {"description": "Centre in scene coordinates, 0 when left out. The view fits the diagram; place nodes about 100 apart, the members of a net together, and a gateway between its nets, outside their boxes.", "type": "number"},
+        "y": {"description": "As `x`; y grows downwards.", "type": "number"},
+        "color": {"description": "CSS colour of the picture's background; a gateway shows its nets' colours instead.", "type": "string"},
+        "ports": {
+          "description": "The ports in order, the first is port 1; at least one per link. Bridges and repeaters always have 2; hubs, switches and access points without ports get 2.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/port"}
+        },
+        "portLinks": {"description": "Written by the widget; ignored on load.", "type": "array", "items": {"type": "string"}},
+        "defaultGateway": {
+          "description": "Of a host: [id of a gateway of its net, number of the gateway's port facing the net], where packets for other nets go. Without it the host reaches only its own net.",
+          "type": ["array", "null"],
+          "prefixItems": [{"type": "string"}, {"type": "integer", "minimum": 1}],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "allOf": [
+        {
+          "if": {"required": ["type"], "properties": {"type": {"enum": ["computer", "mobile", "router"]}}},
+          "then": {"properties": {"ports": {"items": {"required": ["type", "mac", "ip4"]}}}}
+        },
+        {
+          "if": {"required": ["type"], "properties": {"type": {"enum": ["switch", "bridge", "accesspoint"]}}},
+          "then": {"properties": {"ports": {"items": {"required": ["mac"]}}}}
+        }
+      ]
+    },
+    "port": {
+      "type": "object",
+      "properties": {
+        "name": {"description": "Label of a host or router port, such as 'eth0'; empty gives type and number, such as 'ethernet1'. Other devices ignore it.", "type": "string"},
+        "type": {"description": "A wireless port links only to a wireless port. Switches and hubs are ethernet only; access points have ethernet on port 1 and wireless on the others, whatever is given.", "enum": ["ethernet", "wireless"]},
+        "mac": {"description": "MAC address, unique in the diagram; a repeated one is dropped.", "type": "string", "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$", "examples": ["02:00:00:00:00:01"]},
+        "ip4": {"description": "IPv4 address, unique in the diagram and neither the network nor the broadcast address of its net. '127.0.0.1' stands for none and may repeat. A host sends from its port 1.", "type": "string", "format": "ipv4"},
+        "ip6": {"description": "IPv6 address, not shown or simulated; may be left out. '0:0:0:0:0:0:0:1' stands for none.", "type": "string"}
+      }
+    },
+    "connection": {
+      "type": "object",
+      "required": ["from", "to"],
+      "properties": {
+        "id": {"description": "Unique among the connections.", "type": "string"},
+        "from": {"description": "Id of the component at one end.", "type": "string"},
+        "to": {"description": "Id of the component at the other end.", "type": "string"},
+        "inPort": {"description": "Number of the port on `from`; each port takes one connection. 0 or left out at either end: a dotted link without ports, for learners to configure.", "type": "integer", "minimum": 0},
+        "outPort": {"description": "Number of the port on `to`, as for `inPort`.", "type": "integer", "minimum": 0},
+        "color": {"description": "CSS colour of the line.", "type": "string", "default": "#70e6af"}
+      }
+    },
+    "network": {
+      "type": "object",
+      "required": ["id", "components", "gateways"],
+      "properties": {
+        "id": {"description": "Unique id; a supernet's `components` may list it. A supernet groups subnets in the picture and the checks, not in routing.", "type": "string"},
+        "address": {"description": "Network address with all host bits zero, used by no port and by no other net as its network or broadcast address. Otherwise the net is unconfigured and Simulate refuses the diagram; so a supernet cannot hold the subnet at its own address, such as 192.168.10.0/24 around 192.168.10.0/25.", "type": "string", "format": "ipv4", "examples": ["192.168.1.0"]},
+        "bitmask": {"description": "Prefix length; wins over `netmask` when valid.", "type": "integer", "minimum": 0, "maximum": 32},
+        "netmask": {"description": "Dotted netmask matching `bitmask`, such as '255.255.255.0'.", "type": "string"},
+        "components": {"description": "Ids of the members: hosts, devices and subnets, each in one net at most. A subnet comes earlier in `networks`.", "type": "array", "items": {"type": "string"}},
+        "gateways": {"description": "Ids of the routers on the border, which are in no net's `components`. A gateway links directly to a host or device among the members (so a supernet of subnets alone has none), with both port numbers set, and its port on that link has an address in the net.", "type": "array", "items": {"type": "string"}},
+        "currentDefaultGateway": {"description": "Id of the gateway that hosts fall back to when their default gateway is deleted; default: the first of `gateways`.", "type": ["string", "null"]},
+        "name": {"description": "Written by the widget; ignored on load.", "type": "string"},
+        "color": {"description": "CSS colour of the box, drawn translucent.", "type": "string"},
+        "x": {"description": "Centre of the box while the net is empty; a net with members is drawn around them.", "type": "number"},
+        "y": {"description": "As `x`.", "type": "number"}
+      }
+    }
+  }
+}
