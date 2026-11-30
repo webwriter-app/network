@@ -63,32 +63,33 @@ import iconMinimize from '@tabler/icons/outline/minimize.svg';
 import iconMaximize from '@tabler/icons/outline/maximize.svg';
 
 /**
- * @summary Visualization of network topologies. Can represent different kinds of networks.
+ * Interactive computer network diagram for teaching topologies, IPv4 addressing, switching and routing: hosts and
+ * network devices, the cables and radio links between their numbered ports, and the IPv4 nets around them. Learners
+ * can change the diagram and, in Simulate mode, send a packet from one host to another while the context menu shows
+ * the ARP, MAC and routing tables.
+ *
+ * Use it to show a LAN, compare hubs, switches and routers, practise subnetting and gateways, or trace how a packet
+ * finds its way. The whole diagram is the data block; without one the diagram starts empty and learners build it with
+ * the toolbox. There is no answer checking beyond the toolbox button that validates the nets.
+ *
+ * @summary Interactive network diagram with hosts, network devices, IPv4 nets and a packet simulation.
  *
  * @tag ww-network
  * @tagname ww-network
  *
- * @attr {boolean} [automate=false] - Enables automation-related UI for subnetting.
- * @attr {'small'|'medium'} [screen='medium'] - Size forwarded to Shoelace controls.
+ * @data {schemas/diagram.schema.json} - The diagram: components with their ports, the connections between ports, and the IPv4 nets.
  *
- * @prop {GraphNode | GraphEdge | null} [selectedObject] - The node, net or edge that was selected last.
- * @prop {Array<Component>} [components=[]] - Serialized node list.
- * @prop {Array<Connection>} [connections=[]] - Serialized edges between components.
- * @prop {Array<Network>} [networks=[]] - Serialized logical networks.
- *
- * @slot data - Direct application/json block stores network components, connections, and networks.
+ * @slot data - The data block. The widget rewrites it on every change.
  *
  * @part canvas - The frame that holds the diagram and its controls.
- * @part net - A net, drawn as a box around its hosts.
- * @part node - A host or a connector.
+ * @part net - A net, drawn as a box around its members.
+ * @part node - A host or a network device.
  * @part edge - A connection between two nodes.
  *
- * Conversions: imports and exports a network file (`.json`, the file of the Import and Export actions); exports the diagram as
- * a picture (`image/svg+xml`: nets, connections, hosts and connectors with their names; simulation packets are left out).
- * Theme: text follows `--ww-text-color` and `--ww-font-family`; the selection and the link marks follow `--ww-theme-accent-1`.
- * Keyboard: Tab reaches the toolbox and the diagram; arrow keys move the selected node in edit mode, Enter on a node starts a
- * connection while Edge is on, the menu key opens the context menu, Delete removes the selection. Print: the controls are
- * hidden and the diagram prints as it is shown.
+ * @cssprop --ww-text-color - Colour of names and port labels.
+ * @cssprop --ww-font-family - Font of names, port labels and controls.
+ * @cssprop --ww-theme-accent-1 - Colour of the selection, link marks and scrollbars.
+ * @cssprop --ww-theme-accent-2 - Colour of a hovered scrollbar.
  */
 @customElement('ww-network')
 export class WwNetwork extends LitElementWw {
@@ -153,25 +154,34 @@ export class WwNetwork extends LitElementWw {
 
     #listeners?: AbortController;
 
+    /**
+     * Has no effect in this version: no control switches the subnetting mode, so addresses always stay as authored.
+     * @deprecated Leave it out; the automatic subnetting control it enabled is not part of this version.
+     */
     @property({ type: Boolean, reflect: true })
     accessor automate: boolean = false;
 
-    @property({ type: String, reflect: true })
+    /**
+     * Has no effect; the controls size themselves.
+     * @deprecated Leave it out. Older snippets set `screen="medium"`, which does no harm.
+     */
+    // Not reflected: the default would be written into every document.
+    @property({ type: String })
     accessor screen: 'small' | 'medium' = 'medium';
 
-    /** The node, net or edge that was selected last. */
+    /** @internal The node, net or edge that was selected last: runtime state, not an authored attribute. */
     @property({ type: Object })
     accessor selectedObject: GraphNode | GraphEdge | null = null;
 
-    /** Serialized components (nodes). Used to populate the canvas and for export. */
+    /** The hosts and network devices: `components` of the data block. */
     @property({ type: Array, attribute: false })
     accessor components: Array<Component> = [];
 
-    /** Serialized connections (edges) between components. */
+    /** The cables and radio links: `connections` of the data block. */
     @property({ type: Array, attribute: false })
     accessor connections: Array<Connection> = [];
 
-    /** Serialized logical networks for subnetting and validation. */
+    /** The IPv4 nets: `networks` of the data block. */
     @property({ type: Array, attribute: false })
     accessor networks: Array<Network> = [];
 
@@ -205,6 +215,7 @@ export class WwNetwork extends LitElementWw {
     @state()
     accessor contextMenuAnchor: VirtualElement | null = null;
 
+    /** @internal Whether the colour panel of the context menu is open. */
     @state()
     accessor contextMenuColorOpen = false;
 
@@ -216,12 +227,15 @@ export class WwNetwork extends LitElementWw {
     @state()
     accessor toolboxGroup: string | null = null;
 
+    /** @internal The notices on show. */
     @state()
     accessor toasts: Toast[] = [];
 
+    /** @internal */
     @query('#contextMenu')
     accessor contextMenu!: SlPopup | null;
 
+    /** @internal */
     @query('#myCanvas')
     accessor canvas!: HTMLElement;
 
@@ -337,6 +351,7 @@ export class WwNetwork extends LitElementWw {
         };
     }
 
+    /** The Import network action: replaces the diagram with the first given network file (`.json`). */
     importNetwork(files: File[]) {
         if (!files[0]) return;
         this.importJson(files[0]).then(
@@ -356,6 +371,7 @@ export class WwNetwork extends LitElementWw {
         return new File([diagramToSvg(this.diagram)], 'network.svg', { type: 'image/svg+xml' });
     }
 
+    /** The Export network action: downloads the diagram as a network file (`.json`). */
     exportNetwork() {
         const file = this.exportJson();
         const link = this.ownerDocument.createElement('a');
@@ -366,10 +382,15 @@ export class WwNetwork extends LitElementWw {
     }
 
     // The scene's events, handled in components/scene-events.ts
+    /** @internal */
     onSelect = handleSelect;
+    /** @internal */
     onMoving = handleMoving;
+    /** @internal */
     onMove = handleMove;
+    /** @internal */
     onConnect = handleConnect;
+    /** @internal */
     onContext = handleContext;
 
     /** @internal The frames of the nets as they were drawn when a move began, null outside a move. */
@@ -402,6 +423,7 @@ export class WwNetwork extends LitElementWw {
         this.toasts = [...this.toasts, { id: ++this.#toastCount, variant, header, message }];
     }
 
+    /** @internal Removes a notice. */
     dismissToast(id: number): void {
         this.toasts = this.toasts.filter((toast) => toast.id !== id);
     }
@@ -491,6 +513,7 @@ export class WwNetwork extends LitElementWw {
         if (box) void this.#viewport.centerOn({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
     }
 
+    /** Deletes the selected host, network device, net or connection as one undo step. */
     deleteSelected(): void {
         const selected = this.selectedObject;
         if (!selected) return;
@@ -501,20 +524,27 @@ export class WwNetwork extends LitElementWw {
         this.selectedObject = null;
     }
 
+    /** @internal Turns the Edge tool of the toolbox on or off. */
     toggleDrawMode(): void {
         this.drawModeOn = !this.drawModeOn;
     }
 
+    /** @internal Turns the Network assignment tool of the toolbox on or off. */
     toggleDragAndDropSubnetting(): void {
         if (this.mutexDragAndDrop === 'gateway') return;
         this.mutexDragAndDrop = this.mutexDragAndDrop === 'subnetting' ? null : 'subnetting';
     }
 
+    /** @internal Turns the Gateway assignment tool of the toolbox on or off. */
     toggleAssigningGateway(): void {
         if (this.mutexDragAndDrop === 'subnetting') return;
         this.mutexDragAndDrop = this.mutexDragAndDrop === 'gateway' ? null : 'gateway';
     }
 
+    /**
+     * Checks every net: the addresses of its members and gateways fit its range, no host outside it has an address in its
+     * range, and subnets sit in their supernets. Shows a notice for problems; returns whether all nets are correct.
+     */
     validateAllNets(): boolean {
         return validateAllNets(this.diagram, false);
     }

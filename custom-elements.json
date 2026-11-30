@@ -8,29 +8,47 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "",
+          "description": "Interactive computer network diagram for teaching topologies, IPv4 addressing, switching and routing: hosts and\nnetwork devices, the cables and radio links between their numbered ports, and the IPv4 nets around them. Learners\ncan change the diagram and, in Simulate mode, send a packet from one host to another while the context menu shows\nthe ARP, MAC and routing tables.\n\nUse it to show a LAN, compare hubs, switches and routers, practise subnetting and gateways, or trace how a packet\nfinds its way. The whole diagram is the data block; without one the diagram starts empty and learners build it with\nthe toolbox. There is no answer checking beyond the toolbox button that validates the nets.",
           "name": "WwNetwork",
+          "cssProperties": [
+            {
+              "description": "Colour of names and port labels.",
+              "name": "--ww-text-color"
+            },
+            {
+              "description": "Font of names, port labels and controls.",
+              "name": "--ww-font-family"
+            },
+            {
+              "description": "Colour of the selection, link marks and scrollbars.",
+              "name": "--ww-theme-accent-1"
+            },
+            {
+              "description": "Colour of a hovered scrollbar.",
+              "name": "--ww-theme-accent-2"
+            }
+          ],
           "cssParts": [
             {
               "description": "The frame that holds the diagram and its controls.",
               "name": "canvas"
             },
             {
-              "description": "A net, drawn as a box around its hosts.",
+              "description": "A net, drawn as a box around its members.",
               "name": "net"
             },
             {
-              "description": "A host or a connector.",
+              "description": "A host or a network device.",
               "name": "node"
             },
             {
-              "description": "A connection between two nodes. Conversions: imports and exports a network file (`.json`, the file of the Import and Export actions); exports the diagram as a picture (`image/svg+xml`: nets, connections, hosts and connectors with their names; simulation packets are left out). Theme: text follows `--ww-text-color` and `--ww-font-family`; the selection and the link marks follow `--ww-theme-accent-1`. Keyboard: Tab reaches the toolbox and the diagram; arrow keys move the selected node in edit mode, Enter on a node starts a connection while Edge is on, the menu key opens the context menu, Delete removes the selection. Print: the controls are hidden and the diagram prints as it is shown.",
+              "description": "A connection between two nodes.",
               "name": "edge"
             }
           ],
           "slots": [
             {
-              "description": "Direct application/json block stores network components, connections, and networks.",
+              "description": "The data block. The widget rewrites it on every change.",
               "name": "data"
             }
           ],
@@ -95,44 +113,13 @@
             },
             {
               "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#viewport",
-              "privacy": "private",
-              "type": {
-                "text": "Viewport"
-              },
-              "default": "new Viewport(this, { bounds: () => this.#scene.extent(), can: () => !this.#scene.marquee })",
-              "description": "The scene is the window of the viewport: it pans and zooms the diagram."
-            },
-            {
-              "kind": "field",
-              "name": "#scene",
-              "privacy": "private",
-              "type": {
-                "text": "SceneController"
-              },
-              "default": "new SceneController(this, { viewport: this.#viewport.core, can: (action) => (action === 'move' ? this.mode === 'edit' : action === 'connect' ? this.mode === 'edit' && this.drawModeOn : true), })"
-            },
-            {
-              "kind": "field",
-              "name": "#listeners",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
               "name": "automate",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
+              "description": "Has no effect in this version: no control switches the subnetting mode, so addresses always stay as authored.",
+              "deprecated": "Leave it out; the automatic subnetting control it enabled is not part of this version.",
               "attribute": "automate",
               "reflects": true
             },
@@ -143,18 +130,9 @@
                 "text": "'small' | 'medium'"
               },
               "default": "'medium'",
-              "attribute": "screen",
-              "reflects": true
-            },
-            {
-              "kind": "field",
-              "name": "selectedObject",
-              "type": {
-                "text": "GraphNode | GraphEdge | null"
-              },
-              "default": "null",
-              "description": "The node, net or edge that was selected last.",
-              "attribute": "selectedObject"
+              "description": "Has no effect; the controls size themselves.",
+              "deprecated": "Leave it out. Older snippets set `screen=\"medium\"`, which does no harm.",
+              "attribute": "screen"
             },
             {
               "kind": "field",
@@ -163,7 +141,7 @@
                 "text": "Array<Component>"
               },
               "default": "[]",
-              "description": "Serialized node list."
+              "description": "The hosts and network devices: `components` of the data block."
             },
             {
               "kind": "field",
@@ -172,7 +150,7 @@
                 "text": "Array<Connection>"
               },
               "default": "[]",
-              "description": "Serialized edges between components."
+              "description": "The cables and radio links: `connections` of the data block."
             },
             {
               "kind": "field",
@@ -181,79 +159,7 @@
                 "text": "Array<Network>"
               },
               "default": "[]",
-              "description": "Serialized logical networks."
-            },
-            {
-              "kind": "field",
-              "name": "contextMenuColorOpen",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "toasts",
-              "type": {
-                "text": "Toast[]"
-              },
-              "default": "[]"
-            },
-            {
-              "kind": "field",
-              "name": "contextMenu",
-              "type": {
-                "text": "SlPopup | null"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "canvas",
-              "type": {
-                "text": "HTMLElement"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#dataObserver",
-              "privacy": "private",
-              "default": "new MutationObserver(() => this.restoreData())"
-            },
-            {
-              "kind": "field",
-              "name": "#skipDataWrite",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#stateChangedExternally",
-              "privacy": "private",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
-            },
-            {
-              "kind": "field",
-              "name": "#toastCount",
-              "privacy": "private",
-              "type": {
-                "text": "number"
-              },
-              "default": "0"
-            },
-            {
-              "kind": "field",
-              "name": "#view",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "''"
+              "description": "The IPv4 nets: `networks` of the data block."
             },
             {
               "kind": "field",
@@ -292,7 +198,8 @@
                     "text": "File[]"
                   }
                 }
-              ]
+              ],
+              "description": "The Import network action: replaces the diagram with the first given network file (`.json`)."
             },
             {
               "kind": "method",
@@ -316,32 +223,8 @@
             },
             {
               "kind": "method",
-              "name": "exportNetwork"
-            },
-            {
-              "kind": "field",
-              "name": "onSelect",
-              "default": "handleSelect"
-            },
-            {
-              "kind": "field",
-              "name": "onMoving",
-              "default": "handleMoving"
-            },
-            {
-              "kind": "field",
-              "name": "onMove",
-              "default": "handleMove"
-            },
-            {
-              "kind": "field",
-              "name": "onConnect",
-              "default": "handleConnect"
-            },
-            {
-              "kind": "field",
-              "name": "onContext",
-              "default": "handleContext"
+              "name": "exportNetwork",
+              "description": "The Export network action: downloads the diagram as a network file (`.json`)."
             },
             {
               "kind": "method",
@@ -352,75 +235,6 @@
                 }
               },
               "description": "The frames of the nets with content as the scene draws them."
-            },
-            {
-              "kind": "method",
-              "name": "newDiagram",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "Diagram"
-                }
-              }
-            },
-            {
-              "kind": "method",
-              "name": "notify",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "variant",
-                  "type": {
-                    "text": "NoticeVariant"
-                  }
-                },
-                {
-                  "name": "header",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "message",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "Tells the user. Errors and successes only reach the console: a widget has no place for them in the page."
-            },
-            {
-              "kind": "method",
-              "name": "dismissToast",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "number"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "build",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "description": "Builds the diagram from the saved data."
             },
             {
               "kind": "method",
@@ -443,11 +257,6 @@
             },
             {
               "kind": "method",
-              "name": "restoreData",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
               "name": "closeConfigDrawers",
               "privacy": "public",
               "return": {
@@ -456,25 +265,6 @@
                 }
               },
               "description": "Closes every widget-contained configuration drawer, so that a drawer never shows stale content."
-            },
-            {
-              "kind": "method",
-              "name": "switchMode",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "mode",
-                  "type": {
-                    "text": "'edit' | 'simulate'"
-                  }
-                }
-              ],
-              "description": "Switches between 'edit' and 'simulate'. Leaving the simulation rebuilds the diagram from the saved data."
             },
             {
               "kind": "method",
@@ -506,50 +296,13 @@
             },
             {
               "kind": "method",
-              "name": "centerView",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              },
-              "description": "Pans the view so that the diagram is in the middle of it."
-            },
-            {
-              "kind": "method",
               "name": "deleteSelected",
               "return": {
                 "type": {
                   "text": "void"
                 }
-              }
-            },
-            {
-              "kind": "method",
-              "name": "toggleDrawMode",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              }
-            },
-            {
-              "kind": "method",
-              "name": "toggleDragAndDropSubnetting",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              }
-            },
-            {
-              "kind": "method",
-              "name": "toggleAssigningGateway",
-              "return": {
-                "type": {
-                  "text": "void"
-                }
-              }
+              },
+              "description": "Deletes the selected host, network device, net or connection as one undo step."
             },
             {
               "kind": "method",
@@ -558,7 +311,8 @@
                 "type": {
                   "text": "boolean"
                 }
-              }
+              },
+              "description": "Checks every net: the addresses of its members and gateways fit its range, no host outside it has an address in its\nrange, and subnets sit in their supernets. Shows a notice for problems; returns whether all nets are correct."
             },
             {
               "kind": "method",
@@ -579,52 +333,30 @@
               "description": "Lets the next click on a node choose the sender or receiver of the simulation."
             },
             {
-              "kind": "method",
-              "name": "handleFullscreenToggle",
-              "privacy": "private",
-              "description": "Toggles fullscreen mode using the Fullscreen API."
-            },
-            {
-              "kind": "field",
-              "name": "isFullscreen",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "readonly": true
-            },
-            {
               "kind": "field",
               "name": "diagram"
             }
           ],
           "attributes": [
             {
+              "name": "automate",
               "type": {
                 "text": "boolean"
               },
-              "description": "Enables automation-related UI for subnetting.",
-              "name": "automate",
               "default": "false",
+              "description": "Has no effect in this version: no control switches the subnetting mode, so addresses always stay as authored.",
+              "deprecated": "Leave it out; the automatic subnetting control it enabled is not part of this version.",
               "fieldName": "automate"
             },
             {
+              "name": "screen",
               "type": {
                 "text": "'small' | 'medium'"
               },
-              "description": "Size forwarded to Shoelace controls.",
-              "name": "screen",
               "default": "'medium'",
+              "description": "Has no effect; the controls size themselves.",
+              "deprecated": "Leave it out. Older snippets set `screen=\"medium\"`, which does no harm.",
               "fieldName": "screen"
-            },
-            {
-              "name": "selectedObject",
-              "type": {
-                "text": "GraphNode | GraphEdge | null"
-              },
-              "default": "null",
-              "description": "The node, net or edge that was selected last.",
-              "fieldName": "selectedObject"
             }
           ],
           "superclass": {
@@ -633,7 +365,315 @@
           },
           "tagName": "ww-network",
           "customElement": true,
-          "summary": "Visualization of network topologies. Can represent different kinds of networks."
+          "summary": "Interactive network diagram with hosts, network devices, IPv4 nets and a packet simulation.",
+          "dataBlocks": [
+            {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/network@3/schemas/diagram.schema.json",
+                "title": "Network diagram",
+                "description": "The diagram of <ww-network>. Ids are unique across components and networks. The widget rewrites the block on every change, adding `portLinks` and net `name`s. Simulate mode and the validate button accept the diagram only when every net has a valid address and mask, every port of a host or router inside a net and every gateway's port into a net has an address in the net's range, no host outside the nets has an address in a net's range, and subnets sit in their supernets.",
+                "type": "object",
+                "properties": {
+                  "components": {
+                    "description": "Hosts and network devices.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/component"
+                    }
+                  },
+                  "connections": {
+                    "description": "Cables and radio links between ports.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/connection"
+                    }
+                  },
+                  "networks": {
+                    "description": "IPv4 nets, drawn as boxes around their members.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/network"
+                    }
+                  }
+                },
+                "$defs": {
+                  "component": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "type",
+                      "ports"
+                    ],
+                    "properties": {
+                      "id": {
+                        "description": "Unique id that connections, nets and default gateways refer to.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "Label under the picture; empty gives the type's name, such as 'Router'.",
+                        "type": "string"
+                      },
+                      "type": {
+                        "description": "Hosts: computer for a desktop or laptop, mobile for a phone or tablet; only the picture differs. Devices: router (joins nets), switch, bridge, accesspoint (wireless), hub, repeater. Other types are skipped.",
+                        "enum": [
+                          "computer",
+                          "mobile",
+                          "router",
+                          "switch",
+                          "bridge",
+                          "accesspoint",
+                          "hub",
+                          "repeater"
+                        ]
+                      },
+                      "x": {
+                        "description": "Centre in scene coordinates, 0 when left out. The view fits the diagram; place nodes about 100 apart, the members of a net together, and a gateway between its nets, outside their boxes.",
+                        "type": "number"
+                      },
+                      "y": {
+                        "description": "As `x`; y grows downwards.",
+                        "type": "number"
+                      },
+                      "color": {
+                        "description": "CSS colour of the picture's background; a gateway shows its nets' colours instead.",
+                        "type": "string"
+                      },
+                      "ports": {
+                        "description": "The ports in order, the first is port 1; at least one per link. Bridges and repeaters always have 2; hubs, switches and access points without ports get 2.",
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/port"
+                        }
+                      },
+                      "portLinks": {
+                        "description": "Written by the widget; ignored on load.",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "defaultGateway": {
+                        "description": "Of a host: [id of a gateway of its net, number of the gateway's port facing the net], where packets for other nets go. Without it the host reaches only its own net.",
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "prefixItems": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        ],
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "allOf": [
+                      {
+                        "if": {
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "computer",
+                                "mobile",
+                                "router"
+                              ]
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "ports": {
+                              "items": {
+                                "required": [
+                                  "type",
+                                  "mac",
+                                  "ip4"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": [
+                            "type"
+                          ],
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "switch",
+                                "bridge",
+                                "accesspoint"
+                              ]
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "ports": {
+                              "items": {
+                                "required": [
+                                  "mac"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "port": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "description": "Label of a host or router port, such as 'eth0'; empty gives type and number, such as 'ethernet1'. Other devices ignore it.",
+                        "type": "string"
+                      },
+                      "type": {
+                        "description": "A wireless port links only to a wireless port. Switches and hubs are ethernet only; access points have ethernet on port 1 and wireless on the others, whatever is given.",
+                        "enum": [
+                          "ethernet",
+                          "wireless"
+                        ]
+                      },
+                      "mac": {
+                        "description": "MAC address, unique in the diagram; a repeated one is dropped.",
+                        "type": "string",
+                        "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$",
+                        "examples": [
+                          "02:00:00:00:00:01"
+                        ]
+                      },
+                      "ip4": {
+                        "description": "IPv4 address, unique in the diagram and neither the network nor the broadcast address of its net. '127.0.0.1' stands for none and may repeat. A host sends from its port 1.",
+                        "type": "string",
+                        "format": "ipv4"
+                      },
+                      "ip6": {
+                        "description": "IPv6 address, not shown or simulated; may be left out. '0:0:0:0:0:0:0:1' stands for none.",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "connection": {
+                    "type": "object",
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "properties": {
+                      "id": {
+                        "description": "Unique among the connections.",
+                        "type": "string"
+                      },
+                      "from": {
+                        "description": "Id of the component at one end.",
+                        "type": "string"
+                      },
+                      "to": {
+                        "description": "Id of the component at the other end.",
+                        "type": "string"
+                      },
+                      "inPort": {
+                        "description": "Number of the port on `from`; each port takes one connection. 0 or left out at either end: a dotted link without ports, for learners to configure.",
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "outPort": {
+                        "description": "Number of the port on `to`, as for `inPort`.",
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "color": {
+                        "description": "CSS colour of the line.",
+                        "type": "string",
+                        "default": "#70e6af"
+                      }
+                    }
+                  },
+                  "network": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "components",
+                      "gateways"
+                    ],
+                    "properties": {
+                      "id": {
+                        "description": "Unique id; a supernet's `components` may list it. A supernet groups subnets in the picture and the checks, not in routing.",
+                        "type": "string"
+                      },
+                      "address": {
+                        "description": "Network address with all host bits zero, used by no port and by no other net as its network or broadcast address. Otherwise the net is unconfigured and Simulate refuses the diagram; so a supernet cannot hold the subnet at its own address, such as 192.168.10.0/24 around 192.168.10.0/25.",
+                        "type": "string",
+                        "format": "ipv4",
+                        "examples": [
+                          "192.168.1.0"
+                        ]
+                      },
+                      "bitmask": {
+                        "description": "Prefix length; wins over `netmask` when valid.",
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 32
+                      },
+                      "netmask": {
+                        "description": "Dotted netmask matching `bitmask`, such as '255.255.255.0'.",
+                        "type": "string"
+                      },
+                      "components": {
+                        "description": "Ids of the members: hosts, devices and subnets, each in one net at most. A subnet comes earlier in `networks`.",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "gateways": {
+                        "description": "Ids of the routers on the border, which are in no net's `components`. A gateway links directly to a host or device among the members (so a supernet of subnets alone has none), with both port numbers set, and its port on that link has an address in the net.",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "currentDefaultGateway": {
+                        "description": "Id of the gateway that hosts fall back to when their default gateway is deleted; default: the first of `gateways`.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "description": "Written by the widget; ignored on load.",
+                        "type": "string"
+                      },
+                      "color": {
+                        "description": "CSS colour of the box, drawn translucent.",
+                        "type": "string"
+                      },
+                      "x": {
+                        "description": "Centre of the box while the net is empty; a net with members is drawn around them.",
+                        "type": "number"
+                      },
+                      "y": {
+                        "description": "As `x`.",
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "The diagram: components with their ports, the connections between ports, and the IPv4 nets."
+            }
+          ]
         }
       ],
       "exports": [

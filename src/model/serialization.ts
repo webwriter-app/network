@@ -10,53 +10,86 @@ import { Host } from './physical-nodes/host';
 import { ConnectionType, PhysicalNode } from './physical-nodes/physical-node';
 import { dropIntoNet, setUpGateway } from './subnetting';
 
+/** A host or network device as the data block saves it (`components[]`). */
 export type Component = {
+    /** Unique id; connections and networks refer to it. */
     id: string;
+    /** Label shown under the picture. */
     name: string;
+    /** 'computer' or 'mobile' (hosts; only the picture differs), 'router', 'switch', 'bridge', 'accesspoint', 'hub' or 'repeater'. Other values are skipped. */
     type: string;
+    /** Centre in scene coordinates; the view fits the diagram when it opens. */
     x: number;
     y: number;
 
+    /** CSS colour of the picture's background. */
     color: string;
 
+    /** The ports in order: the first is port 1. Connections name ports by these numbers. Any number of ports, at least one per link; bridges and repeaters have 2. */
     ports: Port[];
+    /** Written by the widget: the id of the connection on each port, '' for a free port. Rebuilt from `connections` on load. */
     portLinks: string[];
 
+    /** Of a host: [router id, number of the router port] that it sends packets for other nets to. */
     defaultGateway?: [string, number] | null;
 };
 
+/** A port of a component. */
 type Port = {
+    /** Label of the port, such as 'eth0'. Kept for hosts and routers; other devices ignore it. */
     name: string;
+    /** 'ethernet' or 'wireless'. Switches and hubs use ethernet only; access points use ethernet on port 1 and wireless on the others. */
     type: string;
+    /** 'aa:bb:cc:dd:ee:ff', unique in the diagram. A repeated or malformed address is dropped. */
     mac: string;
+    /** IPv4 address of a host or router port, unique in the diagram; '127.0.0.1' stands for none. */
     ip4?: string;
+    /** IPv6 address; stored but not shown or used. '0:0:0:0:0:0:0:1' stands for none. */
     ip6?: string;
 };
 
+/** A cable or radio link as the data block saves it (`connections[]`). */
 export type Connection = {
+    /** Unique id. */
     id: string;
+    /** Id of one end. */
     from: string;
+    /** Id of the other end. */
     to: string;
+    /** Port number (1-based) on `from`; 0 while no port is assigned. */
     inPort: number;
+    /** Port number (1-based) on `to`; 0 while no port is assigned. */
     outPort: number;
 
+    /** CSS colour of the line. */
     color: string;
 };
 
+/** An IPv4 net as the data block saves it (`networks[]`), drawn as a box around its members. */
 export type Network = {
+    /** Unique id. */
     id: string;
+    /** Ids of the hosts, devices and subnets inside the net. A subnet must come earlier in `networks`. */
     components: string[];
+    /** Ids of the routers on the border of the net; each is connected to a member and not a member itself. */
     gateways: string[];
+    /** Written by the widget as 'address /bitmask'; ignored on load. */
     name: string;
+    /** Dotted netmask such as '255.255.255.0'. When it disagrees with `bitmask`, the bitmask wins. */
     netmask: string;
+    /** Prefix length, 0 to 32. */
     bitmask: number;
+    /** Network address with all host bits zero, such as '192.168.1.0'. */
     address: string;
 
+    /** Id of the gateway that hosts of the net fall back to when their default gateway is deleted; defaults to the first gateway. */
     currentDefaultGateway?: string | null;
 
+    /** Position of the net while it has no members; a net with members is drawn around them. */
     x: number;
     y: number;
 
+    /** CSS colour of the box. */
     color: string;
 };
 
@@ -162,8 +195,11 @@ export function loadDiagram(diagram: Diagram, { components, connections, network
         if (n.currentDefaultGateway) {
             const gateway = diagram.node(n.currentDefaultGateway);
             if (!gateway) return;
+            // The gateway's port into this net, not the port of its first connection, which may lead into another net.
             const connection = connections.find(
-                (c) => c.to === n.currentDefaultGateway || c.from === n.currentDefaultGateway
+                (c) =>
+                    (c.to === n.currentDefaultGateway && n.components.includes(c.from)) ||
+                    (c.from === n.currentDefaultGateway && n.components.includes(c.to))
             );
             if (!connection) return;
             const port = connection.from === n.currentDefaultGateway ? connection.inPort : connection.outPort;

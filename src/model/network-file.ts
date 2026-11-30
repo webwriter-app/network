@@ -136,20 +136,21 @@ function importPhysicalNode(diagram: Diagram, element: Json): PhysicalNode | und
     element['portData'].forEach((p: Json) => {
         nameMap.set(p['index'], p['Name']);
         connectionMap.set(p['index'], p['Connection Type']);
+        // A port without an address, such as one whose data block left out ip6, is exported with null: it stays without one
         if (p.hasOwnProperty('MAC')) {
-            const mac: MacAddress = MacAddress.validateAddress(p['MAC']['address'], diagram.macDatabase)!;
-            macMap.set(p['index'], mac);
-            MacAddress.addAddressToDatabase(mac, diagram.macDatabase, info['id']);
+            const mac = p['MAC'] ? MacAddress.validateAddress(p['MAC']['address'], diagram.macDatabase) : null;
+            macMap.set(p['index'], mac!);
+            if (mac) MacAddress.addAddressToDatabase(mac, diagram.macDatabase, info['id']);
         }
         if (p.hasOwnProperty('IPv4')) {
-            const ip4: Ipv4Address = Ipv4Address.validateAddress(p['IPv4']['address'], diagram.ipv4Database)!;
-            ipv4Map.set(p['index'], ip4);
-            Ipv4Address.addAddressToDatabase(ip4, diagram.ipv4Database, info['id']);
+            const ip4 = p['IPv4'] ? Ipv4Address.validateAddress(p['IPv4']['address'], diagram.ipv4Database) : null;
+            ipv4Map.set(p['index'], ip4!);
+            if (ip4) Ipv4Address.addAddressToDatabase(ip4, diagram.ipv4Database, info['id']);
         }
         if (p.hasOwnProperty('IPv6')) {
-            const ip6: Ipv6Address = Ipv6Address.validateAddress(p['IPv6']['address'], diagram.ipv6Database)!;
-            ipv6Map.set(p['index'], ip6);
-            Ipv6Address.addAddressToDatabase(ip6, diagram.ipv6Database, info['id']);
+            const ip6 = p['IPv6'] ? Ipv6Address.validateAddress(p['IPv6']['address'], diagram.ipv6Database) : null;
+            ipv6Map.set(p['index'], ip6!);
+            if (ip6) Ipv6Address.addAddressToDatabase(ip6, diagram.ipv6Database, info['id']);
         }
     });
 

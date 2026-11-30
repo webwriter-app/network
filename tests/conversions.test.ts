@@ -3,7 +3,7 @@ import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
 import "../src/widgets/ww-network";
-import { mount, until, unmountAll, saved, settle } from "./helpers";
+import { mount, until, unmountAll, saved, settle, snippets } from "./helpers";
 
 mocha.setup(getMochaConfig());
 
@@ -33,6 +33,22 @@ describe("<ww-network> conversions", function () {
     apply();
     await until(() => JSON.stringify(ids(target)) === JSON.stringify(ids(source)), "the topology is imported");
     assert.equal(saved(target).connections.length, saved(source).connections.length);
+  });
+
+  it("an exported diagram whose ports have no ip6 is read back", async function () {
+    const data = JSON.parse(new DOMParser().parseFromString(snippets["complex-network"], "text/html").querySelector('script[slot="data"]')!.textContent!);
+    for (const component of data.components) for (const port of component.ports) delete port.ip6;
+    snippets["without-ip6"] = `<ww-network><script type="application/json" slot="data">${JSON.stringify(data)}</script></ww-network>`;
+    const source = await mount('contenteditable=""', "", "without-ip6");
+    await settle(source);
+    const file: File = source.exportJson();
+    assert.include(await file.text(), '"IPv6":null', "a port without ip6 is exported with null");
+    const target = await mount('contenteditable=""', "", "simple-network");
+    await settle(target);
+    (await target.importJson(file))();
+    await until(() => JSON.stringify(ids(target)) === JSON.stringify(data.components.map((c: any) => c.id).sort()), "the topology is imported");
+    const router = data.components.find((c: any) => c.type === "router");
+    assert.deepEqual(saved(target).components.find((c: any) => c.id === router.id).ports.map((p: any) => p.ip4), router.ports.map((p: any) => p.ip4));
   });
 
   it("refuses a file that is not a network file and leaves the widget as it is", async function () {
