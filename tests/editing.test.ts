@@ -38,7 +38,7 @@ describe("<ww-network> editing", function () {
     assert.equal(after.y, 60);
     assert.equal(el.components.find((c: any) => c.id === "host0").x, 110, "property follows");
     assert.isAtLeast(log.start, 1);
-    assert.equal(log.start, log.end, "transaction events");
+    assert.equal(log.start, log.end, "every transaction finished");
     assert.equal(el.renderRoot.querySelector('ww-node[data-ww-key="host0"]')!.getAttribute("x"), "100", "drawn at the new place");
   });
 
@@ -108,7 +108,7 @@ describe("<ww-network> editing", function () {
     assert.isNotOk(edge.inPort || edge.outPort, "unconfigured edge");
     assert.isOk(el.renderRoot.querySelector(`ww-path[data-ww-key="${edge.id}"].unconfigured-edge`), "dotted edge drawn");
     assert.isAtLeast(log.start, 1);
-    assert.equal(log.start, log.end, "transaction events");
+    assert.equal(log.start, log.end, "every transaction finished");
     assert.isTrue(connect(el, fresh, fresh).defaultPrevented, "no loop");
     assert.isTrue(connect(el, fresh, "switch0").defaultPrevented, "no second edge between the same nodes");
     assert.isTrue(connect(el, "host0", "switch1").defaultPrevented, "no edge without free ports");
@@ -134,7 +134,7 @@ describe("<ww-network> editing", function () {
     assert.isFalse(after.networks.some((n: any) => n.components.includes("host0")), "left its net");
     assert.isNull(el.renderRoot.querySelector('ww-node[data-ww-key="host0"]'), "no longer drawn");
     assert.isAtLeast(log.start, 1);
-    assert.equal(log.start, log.end, "transaction events");
+    assert.equal(log.start, log.end, "every transaction finished");
   });
 
   it("shows a data block that changed from outside", async function () {
@@ -153,17 +153,14 @@ describe("<ww-network> editing", function () {
     const el = await mount('contenteditable=""');
     await settle(el);
     const before = saved(el);
-    const click = HTMLAnchorElement.prototype.click;
-    let file: string | null = null;
-    HTMLAnchorElement.prototype.click = function () { file = this.href; };
-    try { el.exportNetwork(); } finally { HTMLAnchorElement.prototype.click = click; }
-    assert.isOk(file && (file as string).startsWith("blob:"), "a file is offered");
-    const text = await (await fetch(file!)).text();
+    const file = el.exportNetwork();
+    assert.equal(file.type, "application/json");
+    const text = await file.text();
     el.removeAttribute("contenteditable");
     const other = await mount('contenteditable=""');
     dataBlock(other).remove();
     other.components = []; other.connections = []; other.networks = [];
-    other.importNetwork([new File([text], "network.json", { type: "application/json" })]);
+    (await other.importNetwork([new File([text], "network.json", { type: "application/json" })]))();
     await until(() => other.components.length === before.components.length, "components imported");
     await settle(other);
     const after = saved(other);

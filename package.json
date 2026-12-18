@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/network",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Visualize network topologies and compare different kinds of networks.",
   "keywords": [
     "webwriter-widget",
@@ -18,7 +18,6 @@
     "widget-themeable",
     "widget-printable",
     "widget-stateful",
-    "widget-testable",
     "widget-supports-shared-dependencies",
     "topology",
     "networks",
@@ -26,7 +25,6 @@
     "widget-convertible-from-.json",
     "widget-convertible-to-.json",
     "widget-convertible-to-image/svg+xml",
-    "widget-configurable",
     "widget-lang-en",
     "widget-lang-en-US",
     "widget-lang-en-GB",
@@ -134,8 +132,8 @@
     "@lit/localize": "^0.12.2",
     "@shoelace-style/shoelace": "^2.20.1",
     "@tabler/icons": "^3.53.0",
-    "@webwriter/lit": "^3.4.0",
-    "@webwriter/widget": "^1.6.0",
+    "@webwriter/lit": "^4.0.0",
+    "@webwriter/widget": "^2.0.0",
     "lit": "^3.3.3",
     "pixi.js": "^8.23.0"
   },
@@ -210,20 +208,13 @@
   "editingConfig": {
     ".": {},
     "./widgets/ww-network": {
-      "importFormats": [
-        ".json"
-      ],
-      "exportFormats": [
-        ".json",
-        "image/svg+xml"
-      ]
     }
   },
   "customElements": "custom-elements.json",
   "devDependencies": {
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
-    "@webwriter/build": "^1.15.0",
+    "@webwriter/build": "^2.0.0",
     "chai": "^6.3.0",
     "mocha": "^12.0.3",
     "typescript": "^7.0.2"

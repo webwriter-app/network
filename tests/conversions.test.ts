@@ -15,20 +15,18 @@ describe("<ww-network> conversions", function () {
 
   it("declares the formats it converts", async function () {
     const el = await mount('contenteditable=""', "", "complex-network");
-    const widget = el.constructor as any;
-    assert.deepEqual(Object.keys(widget.convertFrom), [".json"]);
-    assert.deepEqual(Object.keys(widget.convertTo).sort(), [".json", "image/svg+xml"]);
+    assert.containsAllKeys(el.options, ["importNetwork", "exportNetwork", "exportSvg"]);
   });
 
   it("exports the topology as JSON and reads it back into another widget", async function () {
     const source = await mount('contenteditable=""', "", "complex-network");
     await settle(source);
-    const file: File = source.exportJson();
+    const file: File = source.exportNetwork();
     assert.match(file.name, /\.json$/);
     const target = await mount('contenteditable=""', "", "simple-network");
     await settle(target);
     assert.notDeepEqual(ids(target), ids(source));
-    const apply = await target.importJson(file);
+    const apply = await target.importNetwork([file]);
     assert.notDeepEqual(ids(target), ids(source), "nothing changes before the apply function runs");
     apply();
     await until(() => JSON.stringify(ids(target)) === JSON.stringify(ids(source)), "the topology is imported");
@@ -41,11 +39,11 @@ describe("<ww-network> conversions", function () {
     snippets["without-ip6"] = `<ww-network><script type="application/json" slot="data">${JSON.stringify(data)}</script></ww-network>`;
     const source = await mount('contenteditable=""', "", "without-ip6");
     await settle(source);
-    const file: File = source.exportJson();
+    const file: File = source.exportNetwork();
     assert.include(await file.text(), '"IPv6":null', "a port without ip6 is exported with null");
     const target = await mount('contenteditable=""', "", "simple-network");
     await settle(target);
-    (await target.importJson(file))();
+    (await target.importNetwork([file]))();
     await until(() => JSON.stringify(ids(target)) === JSON.stringify(data.components.map((c: any) => c.id).sort()), "the topology is imported");
     const router = data.components.find((c: any) => c.type === "router");
     assert.deepEqual(saved(target).components.find((c: any) => c.id === router.id).ports.map((p: any) => p.ip4), router.ports.map((p: any) => p.ip4));
@@ -56,7 +54,7 @@ describe("<ww-network> conversions", function () {
     const before = ids(el);
     for (const text of ["not json", "{}", '{"physical-nodes": [{}], "logical-nodes": [], "edges": []}']) {
       let error: Error | undefined;
-      try { await el.importJson(new File([text], "x.json", { type: "application/json" })); } catch (e) { error = e as Error; }
+      try { await el.importNetwork([new File([text], "x.json", { type: "application/json" })]); } catch (e) { error = e as Error; }
       assert.isOk(error, "rejects " + text);
       assert.isNotEmpty(error!.message);
     }

@@ -13,7 +13,7 @@ describe("<ww-network> language", function () {
   it("uses the source language by default", async function () {
     const el = await mount();
     assert.equal(el.msg("Import network"), "Import network");
-    assert.equal(el.actions.importNetwork.label, "Import network");
+    assert.equal(el.options.importNetwork.label, "Import network");
   });
 
   it("loads the catalog for the lang attribute, re-renders and tells the drawer", async function () {
@@ -22,7 +22,7 @@ describe("<ww-network> language", function () {
     el.addEventListener("optionschange", () => drawer++);
     el.setAttribute("lang", "de");
     await until(() => el.msg("Import network") === "Netzwerk importieren", "German text");
-    assert.equal(el.actions.importNetwork.label, "Netzwerk importieren");
+    assert.equal(el.options.importNetwork.label, "Netzwerk importieren");
     assert.isAtLeast(drawer, 1, "optionschange sent");
     assert.equal(el.localize.getLocale(), "de");
     el.setAttribute("lang", "en");

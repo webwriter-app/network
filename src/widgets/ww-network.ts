@@ -1,3 +1,4 @@
+import { checkFileSize } from '@webwriter/widget/messages/shared';
 import type { MsgFn } from "@lit/localize";
 import { localizer } from "@webwriter/lit/localize";
 import { Permissions } from "@webwriter/lit/permissions";
@@ -37,7 +38,7 @@ import type { NoticeVariant } from '../model/notice';
 import { type Component, type Connection, loadDiagram, type Network, serializeDiagram } from '../model/serialization';
 import { validateAllNets } from '../model/subnetting';
 
-import '@shoelace-style/shoelace/dist/themes/light.css';
+import '@webwriter/lit/shoelace.css';
 
 import SlButton from '@shoelace-style/shoelace/dist/components/button/button.component.js';
 import SlDetails from '@shoelace-style/shoelace/dist/components/details/details.component.js';
@@ -120,15 +121,14 @@ export class WwNetwork extends LitElementWw {
         'sl-tab-panel': SlTabPanel,
     };
 
-    static convertFrom = { '.json': 'importJson' };
-
-    static convertTo = { '.json': 'exportJson', 'image/svg+xml': 'exportSvg' };
-
-    static actions = {
-        importNetwork: { label: (widget: { msg: MsgFn }) => widget.msg("Import network"), icon: "Upload", intent: "default", input: { type: "file", accept: ".json,application/json" } },
-        exportNetwork: { label: (widget: { msg: MsgFn }) => widget.msg("Export network"), icon: "Download", intent: "default" },
-        removeSelected: { label: (widget: { msg: MsgFn }) => widget.msg("Delete"), shortcut: ["Delete", "Backspace"], hidden: true },
-    } as const;
+    get options() {
+        return {
+            exportSvg: { type: "button" as const, label: { _: "Export SVG", de: "SVG exportieren" } },
+            importNetwork: { type: "file" as const, accept: ".json,application/json", label: this.msg("Import network"), icon: "Upload", intent: "default" as const },
+            exportNetwork: { type: "button" as const, label: this.msg("Export network"), icon: "Download", intent: "default" as const },
+            removeSelected: { type: "button" as const, label: this.msg("Delete"), shortcut: ["Delete", "Backspace"], hidden: true },
+        };
+    }
 
     localize = localizer(this, {
         sourceLocale,
@@ -328,7 +328,8 @@ export class WwNetwork extends LitElementWw {
     }
 
     /** Reads a network file and builds its diagram; the widget changes only when the returned function runs. */
-    async importJson(file: File): Promise<() => void> {
+    async importNetwork([file]: File[]): Promise<() => void> {
+        await checkFileSize(this, file);
         let json: any;
         let diagram: Diagram;
         try {
@@ -351,17 +352,8 @@ export class WwNetwork extends LitElementWw {
         };
     }
 
-    /** The Import network action: replaces the diagram with the first given network file (`.json`). */
-    importNetwork(files: File[]) {
-        if (!files[0]) return;
-        this.importJson(files[0]).then(
-            (apply) => apply(),
-            (error: Error) => this.notify('warning', '', error.message)
-        );
-    }
-
     /** The topology as a network file: hosts, connectors, nets and connections, with the tables of a running simulation. */
-    exportJson(): File {
+    exportNetwork(): File {
         const data = exportNetworkFile(this.diagram, this.packetSimulator.inited);
         return new File([JSON.stringify(data)], 'network.json', { type: 'application/json' });
     }
@@ -369,16 +361,6 @@ export class WwNetwork extends LitElementWw {
     /** The diagram as a picture. Simulation packets and the view's pan and zoom are not part of it. */
     exportSvg(): File {
         return new File([diagramToSvg(this.diagram)], 'network.svg', { type: 'image/svg+xml' });
-    }
-
-    /** The Export network action: downloads the diagram as a network file (`.json`). */
-    exportNetwork() {
-        const file = this.exportJson();
-        const link = this.ownerDocument.createElement('a');
-        link.href = URL.createObjectURL(file);
-        link.download = 'network-graph-' + Date.now() + '.json';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
 
     // The scene's events, handled in components/scene-events.ts
@@ -597,7 +579,7 @@ export class WwNetwork extends LitElementWw {
 
                 <sl-tooltip content=${this.isFullscreen ? this.msg("Exit Fullscreen") : this.msg("Fullscreen")}>
                     <sl-button size="large" circle class="fullscreenButton" aria-label=${this.isFullscreen ? this.msg("Exit Fullscreen") : this.msg("Fullscreen")} @click=${() => this.handleFullscreenToggle()}>
-                        <sl-icon src=${this.isFullscreen ? iconMinimize : iconMaximize}></sl-icon>
+                        <sl-icon label=${this.isFullscreen ? this.msg("Exit Fullscreen") : this.msg("Fullscreen")} src=${this.isFullscreen ? iconMinimize : iconMaximize}></sl-icon>
                     </sl-button>
                 </sl-tooltip>
             </div>
