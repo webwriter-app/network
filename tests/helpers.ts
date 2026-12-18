@@ -48,8 +48,11 @@ export const connect = (el: Net, from: string, to: string) => {
 
 export const steps = (el: Net) => {
   const log = { start: 0, end: 0 };
-  el.addEventListener("ww-transactionstart", () => log.start++);
-  el.addEventListener("ww-transactionend", () => log.end++);
+  el.addEventListener("ww-transaction", (event: Event) => {
+    log.start++;
+    const { signal } = (event as CustomEvent<{ signal: AbortSignal }>).detail;
+    signal.addEventListener("abort", () => log.end++, { once: true });
+  });
   return log;
 };
 

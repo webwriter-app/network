@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Network (`@webwriter/network@3.2.0`)
-[License: MIT](LICENSE) · Version 3.2.0 · `npm install @webwriter/network`
+# Network (`@webwriter/network@3.3.0`)
+[License: MIT](LICENSE) · Version 3.3.0 · `npm install @webwriter/network`
 
 Visualize network topologies and compare different kinds of networks.
 <!-- webwriter:metadata:end -->
@@ -377,11 +377,9 @@ the toolbox. There is no answer checking beyond the toolbox button that validate
 - `--ww-theme-accent-2`: Colour of a hovered scrollbar.
 
 **Methods:**
-- `importJson(file)`: Reads a network file and builds its diagram; the widget changes only when the returned function runs.
-- `importNetwork(files)`: The Import network action: replaces the diagram with the first given network file (`.json`).
-- `exportJson()`: The topology as a network file: hosts, connectors, nets and connections, with the tables of a running simulation.
+- `importNetwork([file])`: Reads a network file and builds its diagram; the widget changes only when the returned function runs.
+- `exportNetwork()`: The topology as a network file: hosts, connectors, nets and connections, with the tables of a running simulation.
 - `exportSvg()`: The diagram as a picture. Simulation packets and the view's pan and zoom are not part of it.
-- `exportNetwork()`: The Export network action: downloads the diagram as a network file (`.json`).
 - `drawnFrames()`: The frames of the nets with content as the scene draws them.
 - `apply(change)`: Runs a change of the diagram as one undo step and saves the result in the document.
 - `closeConfigDrawers()`: Closes every widget-contained configuration drawer, so that a drawer never shows stale content.
@@ -391,7 +389,7 @@ the toolbox. There is no answer checking beyond the toolbox button that validate
 - `validateAllNets()`: Checks every net: the addresses of its members and gateways fit its range, no host outside it has an address in its range, and subnets sit in their supernets. Shows a notice for problems; returns whether all nets are correct.
 - `pickEndPoint(role)`: Lets the next click on a node choose the sender or receiver of the simulation.
 
-**Editing config:** `label: Network` · `importFormats: .json` · `exportFormats: .json, image/svg+xml`
+**Editing config:** `label: Network`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
@@ -430,4 +428,4 @@ Examples and templates that WebWriter inserts as they are: Simple Network (`@web
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

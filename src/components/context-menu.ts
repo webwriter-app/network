@@ -150,7 +150,7 @@ function contextMenuItemsTemplate(this: WwNetwork, type: 'node' | 'network' | 'e
                     @keydown=${(e: KeyboardEvent) => {
                         if (e.key === 'Escape') return;
                         e.stopPropagation();
-                        if (e.key === 'Enter') {
+                        if (e.key === 'Enter' && !e.isComposing && !e.defaultPrevented) {
                             e.preventDefault();
                             (e.currentTarget as HTMLElement).closest<SlMenuItem>('sl-menu-item')?.focus();
                         }

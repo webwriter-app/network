@@ -33,7 +33,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                 aria-label=${label}
                 @click=${() => this.addNode(kind)}
             >
-                <sl-icon src=${icon}></sl-icon>
+                <sl-icon label=${label} src=${icon}></sl-icon>
             </sl-button>
         </sl-tooltip>
     `;
@@ -61,7 +61,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                     this.toolboxGroup = null;
                 }}
             >
-                <sl-icon src=${iconPlus}></sl-icon>
+                <sl-icon label=${this.msg('Add')} src=${iconPlus}></sl-icon>
             </sl-button>
 
             <div class=${this.toolboxOpen ? 'toolbox__buttons' : 'toolbox__buttons closed'} id="toolboxButtons">
@@ -74,7 +74,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                         ?disabled=${this.drawModeOn}
                         @click=${toggle('hosts')}
                     >
-                        <sl-icon src=${iconUser}></sl-icon>
+                        <sl-icon label=${this.msg('Hosts')} src=${iconUser}></sl-icon>
                     </sl-button>
                     <div class="toolbox__subbuttons">
                         ${entry({ kind: 'computer', label: this.msg('Computer'), icon: iconDeviceDesktop })}
@@ -90,7 +90,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                         ?disabled=${this.drawModeOn}
                         @click=${toggle('devices')}
                     >
-                        <sl-icon src=${iconServer}></sl-icon>
+                        <sl-icon label=${this.msg('Network devices')} src=${iconServer}></sl-icon>
                     </sl-button>
                     <div class="toolbox__subbuttons">
                         ${entry({ kind: 'router', label: this.msg('Router'), icon: iconRouter })}
@@ -111,7 +111,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                             variant=${this.drawModeOn ? 'primary' : 'default'}
                             @click=${() => this.toggleDrawMode()}
                         >
-                            <sl-icon src=${iconShare}></sl-icon>
+                            <sl-icon label=${this.msg('Edge')} src=${iconShare}></sl-icon>
                         </sl-button>
                     </sl-tooltip>
                 </div>
@@ -128,7 +128,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                                 this.toolboxGroup = 'nets';
                             }}
                         >
-                            <sl-icon src=${iconTopologyFullHierarchy}></sl-icon>
+                            <sl-icon label=${this.msg('Network')} src=${iconTopologyFullHierarchy}></sl-icon>
                         </sl-button>
                     </sl-tooltip>
 
@@ -142,7 +142,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                                 variant=${this.mutexDragAndDrop === 'subnetting' ? 'primary' : 'default'}
                                 @click=${() => this.toggleDragAndDropSubnetting()}
                             >
-                                <sl-icon src=${iconCloudPlus}></sl-icon>
+                                <sl-icon label=${this.msg('Network assignment')} src=${iconCloudPlus}></sl-icon>
                             </sl-button>
                         </sl-tooltip>
                         <sl-tooltip content=${this.msg('Gateway assignment')} placement="top">
@@ -154,7 +154,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                                 variant=${this.mutexDragAndDrop === 'gateway' ? 'primary' : 'default'}
                                 @click=${() => this.toggleAssigningGateway()}
                             >
-                                <sl-icon src=${iconCloudUpload}></sl-icon>
+                                <sl-icon label=${this.msg('Gateway assignment')} src=${iconCloudUpload}></sl-icon>
                             </sl-button>
                         </sl-tooltip>
                         <sl-tooltip content=${this.msg('Validate global address assignments')} placement="top">
@@ -164,7 +164,7 @@ export function toolboxTemplate(this: WwNetwork): TemplateResult {
                                 aria-label=${this.msg('Validate global address assignments')}
                                 @click=${() => this.validateAllNets()}
                             >
-                                <sl-icon src=${iconCloudCheck}></sl-icon>
+                                <sl-icon label=${this.msg('Validate global address assignments')} src=${iconCloudCheck}></sl-icon>
                             </sl-button>
                         </sl-tooltip>
                     </div>

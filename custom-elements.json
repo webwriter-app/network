@@ -73,30 +73,8 @@
             },
             {
               "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ '.json': 'importJson' }"
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ '.json': 'exportJson', 'image/svg+xml': 'exportSvg' }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "static": true,
-              "default": "{ importNetwork: { label: (widget: { msg: MsgFn }) => widget.msg(\"Import network\"), icon: \"Upload\", intent: \"default\", input: { type: \"file\", accept: \".json,application/json\" } }, exportNetwork: { label: (widget: { msg: MsgFn }) => widget.msg(\"Export network\"), icon: \"Download\", intent: \"default\" }, removeSelected: { label: (widget: { msg: MsgFn }) => widget.msg(\"Delete\"), shortcut: [\"Delete\", \"Backspace\"], hidden: true }, }",
-              "type": {
-                "text": "{\n        importNetwork: { label: (widget: { msg: MsgFn }) => widget.msg(\"Import network\"), icon: \"Upload\", intent: \"default\", input: { type: \"file\", accept: \".json,application/json\" } },\n        exportNetwork: { label: (widget: { msg: MsgFn }) => widget.msg(\"Export network\"), icon: \"Download\", intent: \"default\" },\n        removeSelected: { label: (widget: { msg: MsgFn }) => widget.msg(\"Delete\"), shortcut: [\"Delete\", \"Backspace\"], hidden: true },\n    }"
-              }
+              "name": "options",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -172,7 +150,7 @@
             },
             {
               "kind": "method",
-              "name": "importJson",
+              "name": "importNetwork",
               "return": {
                 "type": {
                   "text": "Promise<() => void>"
@@ -180,9 +158,9 @@
               },
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],
@@ -190,20 +168,7 @@
             },
             {
               "kind": "method",
-              "name": "importNetwork",
-              "parameters": [
-                {
-                  "name": "files",
-                  "type": {
-                    "text": "File[]"
-                  }
-                }
-              ],
-              "description": "The Import network action: replaces the diagram with the first given network file (`.json`)."
-            },
-            {
-              "kind": "method",
-              "name": "exportJson",
+              "name": "exportNetwork",
               "return": {
                 "type": {
                   "text": "File"
@@ -220,11 +185,6 @@
                 }
               },
               "description": "The diagram as a picture. Simulation packets and the view's pan and zoom are not part of it."
-            },
-            {
-              "kind": "method",
-              "name": "exportNetwork",
-              "description": "The Export network action: downloads the diagram as a network file (`.json`)."
             },
             {
               "kind": "method",
